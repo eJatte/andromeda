@@ -37,6 +37,7 @@ public class Ecs {
         componentManager.registerComponent(new Perspective());
         componentManager.registerComponent(new SpotLightComponent());
         componentManager.registerComponent(new SphereCollider());
+        componentManager.registerComponent(new CubeCollider());
 
         systemManager.registerSystem(new CollisionSystem(this));
         systemManager.registerSystem(new PhysicsSystem(this));

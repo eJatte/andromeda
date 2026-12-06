@@ -53,6 +53,7 @@ public class EditorSystem extends EcsSystem {
                 new DirectionalLightComponentHandler(),
                 new SpotLightComponentHandler(),
                 new SphereColliderComponentHandler(),
+                new CubeColliderComponentHandler(),
                 new FpsCameraComponentHandler(),
                 new RigidBodyComponentHandler()
         );
@@ -250,6 +251,9 @@ public class EditorSystem extends EcsSystem {
         DebugSettings.Colliders.enabled = pickBoolean("Show Colliders", DebugSettings.Colliders.enabled);
 
         DebugSettings.Physics.simulate = pickBoolean("Simulate Physics", DebugSettings.Physics.simulate);
+
+
+        DebugSettings.Physics.shoot_rigid_bodies = pickBoolean("Shoot Cubes", DebugSettings.Physics.shoot_rigid_bodies);
 
         ImGui.end();
     }
@@ -515,6 +519,34 @@ public class EditorSystem extends EcsSystem {
         @Override
         public Class<SphereCollider> getType() {
             return SphereCollider.class;
+        }
+    }
+
+    static class CubeColliderComponentHandler extends ComponentHandler<CubeCollider> {
+
+        @Override
+        public void whileActive(CubeCollider cubeCollider, int entityId) {
+            cubeCollider.size = new Vector3f(pickVector3f("size", cubeCollider.size));
+        }
+
+        @Override
+        public void onShow(CubeCollider cubeCollider, int entityId) {
+            cubeCollider.debug = true;
+        }
+
+        @Override
+        public void onHidden(CubeCollider cubeCollider, int entityId) {
+            cubeCollider.debug = false;
+        }
+
+        @Override
+        public String title() {
+            return "Cube Collider";
+        }
+
+        @Override
+        public Class<CubeCollider> getType() {
+            return CubeCollider.class;
         }
     }
 

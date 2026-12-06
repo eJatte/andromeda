@@ -1,5 +1,6 @@
 package andromeda.ecs.system;
 
+import andromeda.config.DebugSettings;
 import andromeda.ecs.Ecs;
 import andromeda.ecs.component.*;
 import andromeda.geometry.Geometry;
@@ -83,13 +84,15 @@ public class CameraSystem extends EcsSystem {
 
     // todo remove all of this, add a real "shoot item" or something
     private void shoot(Vector3f position, Vector3f forward) {
-        if (Input.get().keyUp(KeyCode.MOUSE_BUTTON_LEFT)) {
+        if (Input.get().keyUp(KeyCode.MOUSE_BUTTON_LEFT) && DebugSettings.Physics.shoot_rigid_bodies) {
             int entityId = ecs.createEntity();
             Transform transform = ecs.getComponent(Transform.class, entityId);
             transform.setPosition(new Vector3f(forward.mul(3, new Vector3f()).add(position)));
 
             Material material = new Material();
-            material.diffuse = Colors.Debug.RED;
+            material.diffuse = Colors.Object.ORANGE;
+            material.specular = Colors.Object.ORANGE;
+            material.ambient = Colors.Object.ORANGE;
             Mesh mesh = new Mesh(this.sphere, material);
             EcsModel ecsModel = ecs.addComponent(EcsModel.class, entityId);
             ecsModel.getMeshes().add(mesh);

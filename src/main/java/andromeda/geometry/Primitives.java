@@ -462,6 +462,38 @@ public class Primitives {
         return new Geometry(vertices, normals, indices);
     }
 
+    public static Geometry lineLoopCube() {
+
+        var vertices = new Vector3f[]{
+                // top
+                new Vector3f(-0.5f, 0.5f, 0.5f),
+                new Vector3f(-0.5f, 0.5f, -0.5f),
+                new Vector3f(0.5f, 0.5f, -0.5f),
+                new Vector3f(0.5f, 0.5f, 0.5f),
+
+                // bot
+                new Vector3f(0.5f, -0.5f, 0.5f),
+
+                new Vector3f(-0.5f, -0.5f, 0.5f),
+                new Vector3f(-0.5f, 0.5f, 0.5f),
+                new Vector3f(-0.5f, -0.5f, 0.5f),
+
+                new Vector3f(-0.5f, -0.5f, -0.5f),
+                new Vector3f(-0.5f, 0.5f, -0.5f),
+                new Vector3f(-0.5f, -0.5f, -0.5f),
+
+                new Vector3f(0.5f, -0.5f, -0.5f),
+                new Vector3f(0.5f, 0.5f, -0.5f),
+                new Vector3f(0.5f, -0.5f, -0.5f),
+
+                new Vector3f(0.5f, -0.5f, 0.5f),
+                new Vector3f(0.5f, 0.5f, 0.5f),
+
+        };
+
+        return new Geometry(vertices);
+    }
+
 
     public static Geometry line() {
         return new Geometry(new Vector3f[]{new Vector3f(0), new Vector3f(0, 0, 1)});

@@ -2,6 +2,7 @@ package andromeda.ecs.system;
 
 import andromeda.config.DebugSettings;
 import andromeda.ecs.Ecs;
+import andromeda.ecs.component.CubeCollider;
 import andromeda.ecs.component.RigidBody;
 import andromeda.ecs.component.SphereCollider;
 import andromeda.framebuffer.GBuffer;
@@ -23,7 +24,7 @@ import static org.lwjgl.opengl.GL30C.glBindFramebuffer;
 
 public class DebugRenderSystem extends EcsSystem {
     private Program debugProgram;
-    private Geometry circle, line, cone;
+    private Geometry circle, line, cone, cube;
     private CameraSystem cameraSystem;
     private TransformSystem transformSystem;
     private RenderSystem renderSystem;
@@ -44,11 +45,13 @@ public class DebugRenderSystem extends EcsSystem {
         this.line.upload();
         this.cone = Primitives.cone();
         this.cone.upload();
+        this.cube = Primitives.lineLoopCube();
+        this.cube.upload();
     }
 
     @Override
     public Set<Signature> getSignatures() {
-        return Set.of(Signature.of(TRANSFORM, SPHERE_COLLIDER), Signature.of(TRANSFORM, RIGID_BODY));
+        return Set.of(Signature.of(TRANSFORM, SPHERE_COLLIDER), Signature.of(TRANSFORM, CUBE_COLLIDER), Signature.of(TRANSFORM, RIGID_BODY));
     }
 
     @Override
@@ -63,6 +66,11 @@ public class DebugRenderSystem extends EcsSystem {
             debugDrawSphereCollider(entityId, camera, gBuffer);
         }
 
+        var cubeColliderEntities = this.getEntities(TRANSFORM, CUBE_COLLIDER);
+        for (int entityId : cubeColliderEntities) {
+            debugDrawCubeCollider(entityId, camera, gBuffer);
+        }
+
         var rigidBodyEntities = this.getEntities(TRANSFORM, RIGID_BODY);
         for (int entityId : rigidBodyEntities) {
             debugDrawRigidBody(entityId, camera, gBuffer);
@@ -73,6 +81,12 @@ public class DebugRenderSystem extends EcsSystem {
         SphereCollider sphereCollider = ecs.getComponent(SphereCollider.class, entityId);
         if (sphereCollider.debug || DebugSettings.Colliders.enabled) {
             debugDrawSphere(camera, transformSystem.getGlobalPosition(entityId), sphereCollider.radius, gBuffer, Colors.Debug.GREEN);
+        }
+    }
+    private void debugDrawCubeCollider(int entityId, Camera camera, GBuffer gBuffer) {
+        CubeCollider cubeCollider = ecs.getComponent(CubeCollider.class, entityId);
+        if (cubeCollider.debug || DebugSettings.Colliders.enabled) {
+            debugDrawCube(camera, transformSystem.getGlobalTransform(entityId), cubeCollider.size, gBuffer, Colors.Debug.GREEN);
         }
     }
 
@@ -107,6 +121,23 @@ public class DebugRenderSystem extends EcsSystem {
         circle.drawLineLoop();
         this.debugProgram.setMat4("model", xAxis);
         circle.drawLineLoop();
+    }
+
+    private void debugDrawCube(Camera camera, Matrix4f model, Vector3f width, GBuffer gBuffer, Vector3f color) {
+        Matrix4f widthMatrix = new Matrix4f().scale(width);
+
+        this.debugProgram.use();
+        this.debugProgram.setCamera(camera);
+        this.debugProgram.setVec3("color", color);
+        this.debugProgram.setFloat("radius", 1);
+
+        this.debugProgram.setInt("g_position", 0);
+        gBuffer.bindTexture("position", GL_TEXTURE0);
+
+        this.debugProgram.setBool("screen_space", false);
+
+        this.debugProgram.setMat4("model", model.mul(widthMatrix, new Matrix4f()));
+        cube.drawLineLoop();
     }
 
     private void debugDrawVector(Camera camera, Vector3f v, Vector3f origin, float scaleFactor, GBuffer gBuffer, Vector3f color) {
