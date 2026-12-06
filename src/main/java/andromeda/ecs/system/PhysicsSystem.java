@@ -26,7 +26,7 @@ public class PhysicsSystem extends EcsSystem {
 
     @Override
     public Set<Signature> getSignatures() {
-        return Set.of(Signature.of(ComponentType.TRANSFORM, ComponentType.RIGID_BODY), Signature.of(ComponentType.TRANSFORM, ComponentType.SPHERE_COLLIDER));
+        return Set.of(Signature.of(ComponentType.TRANSFORM, ComponentType.RIGID_BODY), Signature.of(ComponentType.TRANSFORM, ComponentType.SPHERE_COLLIDER), Signature.of(ComponentType.TRANSFORM, ComponentType.CUBE_COLLIDER));
     }
 
     @Override
@@ -34,9 +34,11 @@ public class PhysicsSystem extends EcsSystem {
         var rigidBodyEntities = this.getEntities(Signature.of(ComponentType.TRANSFORM, ComponentType.RIGID_BODY));
         Integration.integrate(rigidBodyEntities, ecs);
 
-        var colliderEntities = this.getEntities(Signature.of(ComponentType.TRANSFORM, ComponentType.SPHERE_COLLIDER));
+        var sphereColliderEntities = this.getEntities(Signature.of(ComponentType.TRANSFORM, ComponentType.SPHERE_COLLIDER));
 
-        List<Collision> collisions = CollisionDetection.resolveCollisions(colliderEntities, ecs);
+        var cubeColliderEntities = this.getEntities(Signature.of(ComponentType.TRANSFORM, ComponentType.CUBE_COLLIDER));
+
+        List<Collision> collisions = CollisionDetection.resolveCollisions(sphereColliderEntities, cubeColliderEntities, ecs);
 
         Solver.solve(collisions, ecs);
     }

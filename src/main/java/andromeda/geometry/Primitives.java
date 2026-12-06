@@ -9,6 +9,9 @@ import java.util.Arrays;
 
 public class Primitives {
 
+    private static Geometry g_circle, g_line, g_cone, g_cube;
+
+
     public static Geometry quad() {
         var vertices = new Vector3f[]{
                 new Vector3f(-1.0f, 1.0f, 0.0f),
@@ -395,10 +398,14 @@ public class Primitives {
     }
 
     public static Geometry circle() {
-        return circle(80);
+        if (Primitives.g_circle == null) {
+            Primitives.g_circle = circle(80);
+            Primitives.g_circle.upload();
+        }
+        return Primitives.g_circle;
     }
 
-    public static Geometry circle(int segments) {
+    private static Geometry circle(int segments) {
         Vector3f[] vertices = new Vector3f[segments];
         for (int i = 0; i < segments; i++) {
             float angle = (float) Math.PI * 2 / segments * i;
@@ -408,10 +415,14 @@ public class Primitives {
     }
 
     public static Geometry cone() {
-        return cone(80);
+        if (Primitives.g_cone == null) {
+            Primitives.g_cone = cone(80);
+            Primitives.g_cone.upload();
+        }
+        return Primitives.g_cone;
     }
 
-    public static Geometry cone(int segments) {
+    private static Geometry cone(int segments) {
         // we need to double the bottom plate vertices since we want different normals for the top and bottom faces
         Vector3f[] vertices = new Vector3f[segments * 2 + 1 + segments];
         Vector3f[] normals = new Vector3f[segments * 2 + 1 + segments];
@@ -463,40 +474,47 @@ public class Primitives {
     }
 
     public static Geometry lineLoopCube() {
+        if (Primitives.g_cube == null) {
+            var vertices = new Vector3f[]{
+                    // top
+                    new Vector3f(-0.5f, 0.5f, 0.5f),
+                    new Vector3f(-0.5f, 0.5f, -0.5f),
+                    new Vector3f(0.5f, 0.5f, -0.5f),
+                    new Vector3f(0.5f, 0.5f, 0.5f),
 
-        var vertices = new Vector3f[]{
-                // top
-                new Vector3f(-0.5f, 0.5f, 0.5f),
-                new Vector3f(-0.5f, 0.5f, -0.5f),
-                new Vector3f(0.5f, 0.5f, -0.5f),
-                new Vector3f(0.5f, 0.5f, 0.5f),
+                    // bot
+                    new Vector3f(0.5f, -0.5f, 0.5f),
 
-                // bot
-                new Vector3f(0.5f, -0.5f, 0.5f),
+                    new Vector3f(-0.5f, -0.5f, 0.5f),
+                    new Vector3f(-0.5f, 0.5f, 0.5f),
+                    new Vector3f(-0.5f, -0.5f, 0.5f),
 
-                new Vector3f(-0.5f, -0.5f, 0.5f),
-                new Vector3f(-0.5f, 0.5f, 0.5f),
-                new Vector3f(-0.5f, -0.5f, 0.5f),
+                    new Vector3f(-0.5f, -0.5f, -0.5f),
+                    new Vector3f(-0.5f, 0.5f, -0.5f),
+                    new Vector3f(-0.5f, -0.5f, -0.5f),
 
-                new Vector3f(-0.5f, -0.5f, -0.5f),
-                new Vector3f(-0.5f, 0.5f, -0.5f),
-                new Vector3f(-0.5f, -0.5f, -0.5f),
+                    new Vector3f(0.5f, -0.5f, -0.5f),
+                    new Vector3f(0.5f, 0.5f, -0.5f),
+                    new Vector3f(0.5f, -0.5f, -0.5f),
 
-                new Vector3f(0.5f, -0.5f, -0.5f),
-                new Vector3f(0.5f, 0.5f, -0.5f),
-                new Vector3f(0.5f, -0.5f, -0.5f),
+                    new Vector3f(0.5f, -0.5f, 0.5f),
+                    new Vector3f(0.5f, 0.5f, 0.5f),
 
-                new Vector3f(0.5f, -0.5f, 0.5f),
-                new Vector3f(0.5f, 0.5f, 0.5f),
+            };
 
-        };
-
-        return new Geometry(vertices);
+            Primitives.g_cube = new Geometry(vertices);
+            Primitives.g_cube.upload();
+        }
+        return Primitives.g_cube;
     }
 
 
     public static Geometry line() {
-        return new Geometry(new Vector3f[]{new Vector3f(0), new Vector3f(0, 0, 1)});
+        if (Primitives.g_line == null) {
+            Primitives.g_line = new Geometry(new Vector3f[]{new Vector3f(0), new Vector3f(0, 0, 1)});
+            Primitives.g_line.upload();
+        }
+        return Primitives.g_line;
     }
 
     public static int getIndex(int x, int y, Vector2i v_size) {

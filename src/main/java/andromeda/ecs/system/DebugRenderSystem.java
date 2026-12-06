@@ -15,6 +15,9 @@ import andromeda.util.GraphicsMath;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Queue;
 import java.util.Set;
 
 import static andromeda.ecs.component.ComponentType.*;
@@ -23,11 +26,44 @@ import static org.lwjgl.opengl.GL30C.GL_FRAMEBUFFER;
 import static org.lwjgl.opengl.GL30C.glBindFramebuffer;
 
 public class DebugRenderSystem extends EcsSystem {
+    static interface DebugDraw {
+        void draw(Camera camera, GBuffer gBuffer, Program program);
+    }
+
+    static class DebugDrawVector implements DebugDraw {
+        private Vector3f dir, origin, color = Colors.Debug.GREEN;
+        float scale = 1;
+
+        public DebugDrawVector(Vector3f dir, Vector3f origin) {
+            this.dir = dir;
+            this.origin = origin;
+        }
+
+        public DebugDrawVector(Vector3f dir, Vector3f origin, Vector3f color) {
+            this.dir = dir;
+            this.origin = origin;
+            this.color = color;
+        }
+
+        public DebugDrawVector(Vector3f dir, Vector3f origin, Vector3f color, float scale) {
+            this.dir = dir;
+            this.origin = origin;
+            this.color = color;
+            this.scale = scale;
+        }
+        
+        public void draw(Camera camera, GBuffer gBuffer, Program program) {
+            DebugRenderSystem.debugDrawVector(camera, gBuffer, program, dir, origin, scale, color);
+        }
+        
+    }
+    
+    
     private Program debugProgram;
-    private Geometry circle, line, cone, cube;
     private CameraSystem cameraSystem;
     private TransformSystem transformSystem;
     private RenderSystem renderSystem;
+    private Queue<DebugDraw> debugDrawQueue;
 
     public DebugRenderSystem(Ecs ecs) {
         super(ecs);
@@ -39,14 +75,7 @@ public class DebugRenderSystem extends EcsSystem {
         this.cameraSystem = ecs.getSystem(CameraSystem.class);
         this.transformSystem = ecs.getSystem(TransformSystem.class);
         this.renderSystem = ecs.getSystem(RenderSystem.class);
-        this.circle = Primitives.circle();
-        this.circle.upload();
-        this.line = Primitives.line();
-        this.line.upload();
-        this.cone = Primitives.cone();
-        this.cone.upload();
-        this.cube = Primitives.lineLoopCube();
-        this.cube.upload();
+        this.debugDrawQueue = new LinkedList<>();
     }
 
     @Override
@@ -75,6 +104,22 @@ public class DebugRenderSystem extends EcsSystem {
         for (int entityId : rigidBodyEntities) {
             debugDrawRigidBody(entityId, camera, gBuffer);
         }
+
+        while (!debugDrawQueue.isEmpty()) {
+            debugDrawQueue.remove().draw(camera, gBuffer, this.debugProgram);
+        }
+    }
+
+    public void drawVector(Vector3f dir, Vector3f origin, Vector3f color, float scale) {
+        debugDrawQueue.add(new DebugDrawVector(dir, origin, color, scale));
+    }
+
+    public void drawVector(Vector3f dir, Vector3f origin, Vector3f color) {
+        debugDrawQueue.add(new DebugDrawVector(dir, origin, color));
+    }
+
+    public void drawVector(Vector3f dir, Vector3f origin) {
+        debugDrawQueue.add(new DebugDrawVector(dir, origin));
     }
 
     private void debugDrawSphereCollider(int entityId, Camera camera, GBuffer gBuffer) {
@@ -93,7 +138,7 @@ public class DebugRenderSystem extends EcsSystem {
     private void debugDrawRigidBody(int entityId, Camera camera, GBuffer gBuffer) {
         RigidBody rigidBody = ecs.getComponent(RigidBody.class, entityId);
         if (DebugSettings.Physics.rigid_bodies) {
-            debugDrawVector(camera, rigidBody.velocity, transformSystem.getGlobalPosition(entityId), 1, gBuffer, Colors.Debug.BLUE);
+            debugDrawVector(camera, gBuffer,this.debugProgram, rigidBody.velocity, transformSystem.getGlobalPosition(entityId), 1, Colors.Debug.BLUE);
         }
     }
 
@@ -111,16 +156,16 @@ public class DebugRenderSystem extends EcsSystem {
 
         this.debugProgram.setBool("screen_space", true);
         this.debugProgram.setMat4("model", zAxis);
-        circle.drawLineLoop();
+        Primitives.circle().drawLineLoop();
 
         this.debugProgram.setBool("screen_space", false);
 
         this.debugProgram.setMat4("model", zAxis);
-        circle.drawLineLoop();
+        Primitives.circle().drawLineLoop();
         this.debugProgram.setMat4("model", yAxis);
-        circle.drawLineLoop();
+        Primitives.circle().drawLineLoop();
         this.debugProgram.setMat4("model", xAxis);
-        circle.drawLineLoop();
+        Primitives.circle().drawLineLoop();
     }
 
     private void debugDrawCube(Camera camera, Matrix4f model, Vector3f width, GBuffer gBuffer, Vector3f color) {
@@ -137,23 +182,23 @@ public class DebugRenderSystem extends EcsSystem {
         this.debugProgram.setBool("screen_space", false);
 
         this.debugProgram.setMat4("model", model.mul(widthMatrix, new Matrix4f()));
-        cube.drawLineLoop();
+        Primitives.cube().drawLineLoop();
     }
 
-    private void debugDrawVector(Camera camera, Vector3f v, Vector3f origin, float scaleFactor, GBuffer gBuffer, Vector3f color) {
+    private static void debugDrawVector(Camera camera, GBuffer gBuffer, Program program, Vector3f v, Vector3f origin, float scaleFactor, Vector3f color) {
         if (v.lengthSquared() < 1e-8f) {
             return;
         }
 
-        this.debugProgram.use();
-        this.debugProgram.setCamera(camera);
-        this.debugProgram.setVec3("color", color);
-        this.debugProgram.setFloat("radius", 1);
+        program.use();
+        program.setCamera(camera);
+        program.setVec3("color", color);
+        program.setFloat("radius", 1);
 
-        this.debugProgram.setInt("g_position", 0);
+        program.setInt("g_position", 0);
         gBuffer.bindTexture("position", GL_TEXTURE0);
 
-        this.debugProgram.setBool("screen_space", false);
+        program.setBool("screen_space", false);
 
         Vector3f dir = v.normalize(new Vector3f());
         float length = v.length() * scaleFactor;
@@ -166,9 +211,9 @@ public class DebugRenderSystem extends EcsSystem {
                 // so we scale down by half the height of the cone to hide it
                 .scale(length - cone_height / 2);
 
-        this.debugProgram.setVec3("color", color);
-        this.debugProgram.setMat4("model", model);
-        line.drawLineLoop();
+        program.setVec3("color", color);
+        program.setMat4("model", model);
+        Primitives.line().drawLineLoop();
 
         model = new Matrix4f()
                 .translate(origin)
@@ -177,9 +222,9 @@ public class DebugRenderSystem extends EcsSystem {
                 .rotate(GraphicsMath.DEG2RAD * 90, new Vector3f(1, 0, 0))
                 .scale(cone_height);
 
-        this.debugProgram.setVec3("color", color);
-        this.debugProgram.setMat4("model", model);
-        cone.draw();
+        program.setVec3("color", color);
+        program.setMat4("model", model);
+        Primitives.cone().draw();
     }
 
 
