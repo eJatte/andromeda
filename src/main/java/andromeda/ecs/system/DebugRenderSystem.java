@@ -21,6 +21,7 @@ import java.util.Queue;
 import java.util.Set;
 
 import static andromeda.ecs.component.ComponentType.*;
+import static org.lwjgl.opengl.GL11C.*;
 import static org.lwjgl.opengl.GL13C.GL_TEXTURE0;
 import static org.lwjgl.opengl.GL30C.GL_FRAMEBUFFER;
 import static org.lwjgl.opengl.GL30C.glBindFramebuffer;
@@ -89,6 +90,8 @@ public class DebugRenderSystem extends EcsSystem {
         GBuffer gBuffer = renderSystem.getGBuffer();
 
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glClear(GL_DEPTH_BUFFER_BIT);
+        glEnable(GL_DEPTH_TEST);
 
         var sphereColliderEntities = this.getEntities(TRANSFORM, SPHERE_COLLIDER);
         for (int entityId : sphereColliderEntities) {
