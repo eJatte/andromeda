@@ -109,11 +109,14 @@ public class CollisionDetection {
     private static Optional<Collision> resolveCollisionCubeCube(CubeCollider c_a, Transform t_a, CubeCollider c_b, Transform t_b, int e_a, int e_b) {
         // TODO Add bias for edge-edge collisions due to floating point errors.
 
+        var face_normals_a = getFaceNormals(t_a);
+        var face_normals_b = getFaceNormals(t_b);
+
         return Optional.empty();
     }
 
     private static List<Vector3f> getFaceNormals(Transform t) {
-        List<Vector4f> baseNormals = new ArrayList<Vector4f>();
+        List<Vector4f> baseNormals = new ArrayList<>();
         baseNormals.add(new Vector4f(1, 0, 0, 0));
         baseNormals.add(new Vector4f(0, 1, 0, 0));
         baseNormals.add(new Vector4f(0, 0, 1, 0));
