@@ -113,6 +113,11 @@ public class SceneLoader {
             collider.radius = entityRepresentation.sphereCollider.radius;
         }
 
+        if (entityRepresentation.cubeCollider != null) {
+            CubeCollider collider = ecs.addComponent(CubeCollider.class, entityId);
+            collider.size = new Vector3f(entityRepresentation.cubeCollider.size);
+        }
+
         if (entityRepresentation.children != null) {
             for (var childRep : entityRepresentation.children) {
                 var childEntityId = loadEntity(childRep, ecs);

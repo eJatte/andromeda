@@ -69,15 +69,11 @@ public class CollisionDetection {
                 int e2 = e[j];
                 CubeCollider c2 = ecs.getComponent(CubeCollider.class, e2);
                 Transform t2 = ecs.getComponent(Transform.class, e2);
-                var collison = resolveCollisionCubeCube(c1, t1, c2, t2, e1, e2);
+                var collison = resolveCollisionCubeCube(c1, t1, c2, t2, e1, e2, ecs);
                 collison.ifPresent(collisions::add);
             }
 
-            var normals = getFaceNormals(t1);
 
-            ecs.getSystem(DebugRenderSystem.class).drawVector(normals.get(0), t1.getPosition(), Colors.Debug.RED);
-            ecs.getSystem(DebugRenderSystem.class).drawVector(normals.get(1), t1.getPosition(), Colors.Debug.GREEN);
-            ecs.getSystem(DebugRenderSystem.class).drawVector(normals.get(2), t1.getPosition(), Colors.Debug.BLUE);
 
 
 
@@ -106,13 +102,49 @@ public class CollisionDetection {
         }
     }
 
-    private static Optional<Collision> resolveCollisionCubeCube(CubeCollider c_a, Transform t_a, CubeCollider c_b, Transform t_b, int e_a, int e_b) {
-        // TODO Add bias for edge-edge collisions due to floating point errors.
+    private static Optional<Collision> resolveCollisionCubeCube(CubeCollider c_a, Transform t_a, CubeCollider c_b, Transform t_b, int e_a, int e_b, Ecs ecs) {
+        // TODO Add  in depth test (overlap) for edge-edge collisions due to floating point errors.
 
         var face_normals_a = getFaceNormals(t_a);
+
+        for (var n : face_normals_a) {
+            System.out.println(n.x + "," + n.y + "," + n.z);
+        }
+
         var face_normals_b = getFaceNormals(t_b);
+        var edge_normals = calculateEdgeNormals(face_normals_a, face_normals_b);
+
+        debugDrawFaceNormals(face_normals_a, t_a, ecs);
+        debugDrawFaceNormals(face_normals_b, t_b, ecs);
+        debugDrawFaceNormals(face_normals_a, t_a, ecs);
+
+        debugDrawEdgeNormals(edge_normals, t_a, ecs);
+
+        var corners_a = calculateCubeColliderCorners(c_a, t_a);
+        var corners_b = calculateCubeColliderCorners(c_b, t_b);
+
+
+        for (var normal : corners_a) {
+            ecs.getSystem(DebugRenderSystem.class).drawVector(new Vector3f(0.1f), normal, Colors.Debug.MAGENTA);
+        }
+
+        for (var normal : corners_b) {
+            ecs.getSystem(DebugRenderSystem.class).drawVector(new Vector3f(0.1f), normal, Colors.Debug.MAGENTA);
+        }
 
         return Optional.empty();
+    }
+
+    private static void debugDrawEdgeNormals(List<Vector3f> normals, Transform t, Ecs ecs) {
+        for (var normal : normals) {
+            ecs.getSystem(DebugRenderSystem.class).drawVector(normal, t.getPosition(), Colors.Debug.MAGENTA);
+        }
+    }
+
+    private static void debugDrawFaceNormals(List<Vector3f> normals, Transform t, Ecs ecs) {
+        ecs.getSystem(DebugRenderSystem.class).drawVector(normals.get(0), t.getPosition(), Colors.Debug.RED);
+        ecs.getSystem(DebugRenderSystem.class).drawVector(normals.get(1), t.getPosition(), Colors.Debug.GREEN);
+        ecs.getSystem(DebugRenderSystem.class).drawVector(normals.get(2), t.getPosition(), Colors.Debug.BLUE);
     }
 
     private static List<Vector3f> getFaceNormals(Transform t) {
@@ -121,6 +153,38 @@ public class CollisionDetection {
         baseNormals.add(new Vector4f(0, 1, 0, 0));
         baseNormals.add(new Vector4f(0, 0, 1, 0));
 
-        return baseNormals.stream().map(n -> n.mul(t.getLocalTransform()).xyz(new Vector3f())).toList();
+        return baseNormals.stream().map(n -> n.mul(t.getLocalTransform()).normalize().xyz(new Vector3f())).toList();
+    }
+
+    private static List<Vector3f> calculateEdgeNormals(List<Vector3f> edges_a, List<Vector3f> edges_b) {
+        List<Vector3f> edgeNormals = new ArrayList<>();
+        for(var edge_a : edges_a) {
+            for (var edge_b : edges_b) {
+                Vector3f edgeNormal = edge_a.cross(edge_b, new Vector3f());
+                edgeNormals.add(edgeNormal.normalize());
+            }
+        }
+
+        return edgeNormals;
+    }
+
+    private static List<Vector3f> calculateCubeColliderCorners(CubeCollider c, Transform t) {
+        float x = 0.5f * c.size.x;
+        float y = 0.5f * c.size.y;
+        float z = 0.5f * c.size.z;
+
+        List<Vector4f> corners = List.of(
+                new Vector4f(x, y, z, 1),
+                new Vector4f(-x, y, z, 1),
+                new Vector4f(-x, y, -z, 1),
+                new Vector4f(x, y, -z, 1),
+
+                new Vector4f(x, -y, z, 1),
+                new Vector4f(-x, -y, z, 1),
+                new Vector4f(-x, -y, -z, 1),
+                new Vector4f(x, -y, -z, 1)
+        );
+
+        return corners.stream().map(p -> p.mul(t.getLocalTransform()).xyz(new Vector3f())).toList();
     }
 }

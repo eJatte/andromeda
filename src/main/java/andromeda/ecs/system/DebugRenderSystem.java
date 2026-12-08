@@ -52,14 +52,14 @@ public class DebugRenderSystem extends EcsSystem {
             this.color = color;
             this.scale = scale;
         }
-        
+
         public void draw(Camera camera, GBuffer gBuffer, Program program) {
             DebugRenderSystem.debugDrawVector(camera, gBuffer, program, dir, origin, scale, color);
         }
-        
+
     }
-    
-    
+
+
     private Program debugProgram;
     private CameraSystem cameraSystem;
     private TransformSystem transformSystem;
@@ -131,6 +131,7 @@ public class DebugRenderSystem extends EcsSystem {
             debugDrawSphere(camera, transformSystem.getGlobalPosition(entityId), sphereCollider.radius, gBuffer, Colors.Debug.GREEN);
         }
     }
+
     private void debugDrawCubeCollider(int entityId, Camera camera, GBuffer gBuffer) {
         CubeCollider cubeCollider = ecs.getComponent(CubeCollider.class, entityId);
         if (cubeCollider.debug || DebugSettings.Colliders.enabled) {
@@ -141,7 +142,7 @@ public class DebugRenderSystem extends EcsSystem {
     private void debugDrawRigidBody(int entityId, Camera camera, GBuffer gBuffer) {
         RigidBody rigidBody = ecs.getComponent(RigidBody.class, entityId);
         if (DebugSettings.Physics.rigid_bodies) {
-            debugDrawVector(camera, gBuffer,this.debugProgram, rigidBody.velocity, transformSystem.getGlobalPosition(entityId), 1, Colors.Debug.BLUE);
+            debugDrawVector(camera, gBuffer, this.debugProgram, rigidBody.velocity, transformSystem.getGlobalPosition(entityId), 1, Colors.Debug.BLUE);
         }
     }
 
@@ -207,9 +208,11 @@ public class DebugRenderSystem extends EcsSystem {
         float length = v.length() * scaleFactor;
         float cone_height = Math.min(0.1f, length / 4);
 
+        Vector3f up = (Math.abs(dir.y) > 0.999f) ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0);
+
         Matrix4f model = new Matrix4f()
                 .translate(origin)
-                .rotateTowards(dir, new Vector3f(0, 1, 0))
+                .rotateTowards(dir, up)
                 // using line loop with width produced a slight protrusion at the end of the line,
                 // so we scale down by half the height of the cone to hide it
                 .scale(length - cone_height / 2);
@@ -221,7 +224,7 @@ public class DebugRenderSystem extends EcsSystem {
         model = new Matrix4f()
                 .translate(origin)
                 .translate(dir.mul(length - cone_height))
-                .rotateTowards(dir, new Vector3f(0, 1, 0))
+                .rotateTowards(dir, up)
                 .rotate(GraphicsMath.DEG2RAD * 90, new Vector3f(1, 0, 0))
                 .scale(cone_height);
 

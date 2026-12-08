@@ -9,5 +9,6 @@ public class EntityRepresentation {
     public String name;
     public RigidBodyRepresentation rigidbody;
     public SphereColliderRepresentation sphereCollider;
+    public CubeColliderRepresentation cubeCollider;
     public List<EntityRepresentation> children;
 }

@@ -1,6 +1,28 @@
 {
   "entities": [
     {
+      "position": [10, 5, 10],
+      "scale": [1.0, 1.0, 1.0],
+      "material": "materials/brick_material.json",
+      "geometry": "cube",
+      "name": "cube_collider_1",
+      "cubeCollider": {
+        "size": [1,1,1]
+      },
+      "children": []
+    },
+    {
+      "position": [12, 5, 10],
+      "scale": [1.0, 1.0, 1.0],
+      "material": "materials/brick_material.json",
+      "geometry": "cube",
+      "name": "cube_collider_2",
+      "cubeCollider": {
+        "size": [1,1,1]
+      },
+      "children": []
+    },
+    {
       "position": [0, 1.0, 0],
       "scale": [1.0, 1.0, 1.0],
       "material": "materials/brick_material.json",
