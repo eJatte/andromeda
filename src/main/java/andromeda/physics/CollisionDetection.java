@@ -7,13 +7,13 @@ import andromeda.ecs.component.Transform;
 import andromeda.ecs.event.CollisionEvent;
 import andromeda.ecs.system.DebugRenderSystem;
 import andromeda.util.Colors;
+import org.joml.Vector2f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
+
+import static java.lang.Math.min;
 
 public class CollisionDetection {
 
@@ -47,7 +47,7 @@ public class CollisionDetection {
             float depth = distance - c1.radius;
 
             // Hardcoded collision with ground at y=0
-            if(depth <= 0) {
+            if (depth <= 0) {
                 Vector3f normal = new Vector3f(0, diff < 0 ? -1 : 1, 0);
                 Vector3f contactPoint = new Vector3f(t1.getPosition().x, 0, t1.getPosition().z);
                 collisions.add(new Collision(normal, Math.abs(depth), contactPoint, e1, -1));
@@ -74,10 +74,6 @@ public class CollisionDetection {
             }
 
 
-
-
-
-
             // TODO Hardcoded collision with ground at y=0
 
         }
@@ -96,8 +92,7 @@ public class CollisionDetection {
             Vector3f normal = diff.normalize();
             Vector3f contactPoint = normal.mul(distanceToContact, new Vector3f()).add(t_a.getPosition());
             return Optional.of(new Collision(normal, Math.abs(depth), contactPoint, e_a, e_b));
-        }
-        else {
+        } else {
             return Optional.empty();
         }
     }
@@ -106,33 +101,78 @@ public class CollisionDetection {
         // TODO Add  in depth test (overlap) for edge-edge collisions due to floating point errors.
 
         var face_normals_a = getFaceNormals(t_a);
-
-        for (var n : face_normals_a) {
-            System.out.println(n.x + "," + n.y + "," + n.z);
-        }
-
         var face_normals_b = getFaceNormals(t_b);
         var edge_normals = calculateEdgeNormals(face_normals_a, face_normals_b);
-
-        debugDrawFaceNormals(face_normals_a, t_a, ecs);
-        debugDrawFaceNormals(face_normals_b, t_b, ecs);
-        debugDrawFaceNormals(face_normals_a, t_a, ecs);
-
-        debugDrawEdgeNormals(edge_normals, t_a, ecs);
 
         var corners_a = calculateCubeColliderCorners(c_a, t_a);
         var corners_b = calculateCubeColliderCorners(c_b, t_b);
 
 
-        for (var normal : corners_a) {
-            ecs.getSystem(DebugRenderSystem.class).drawVector(new Vector3f(0.1f), normal, Colors.Debug.MAGENTA);
-        }
+        List<Vector3f> normals = new ArrayList<>();
+        normals.addAll(face_normals_a);
+        normals.addAll(face_normals_b);
+        normals.addAll(edge_normals);
 
-        for (var normal : corners_b) {
-            ecs.getSystem(DebugRenderSystem.class).drawVector(new Vector3f(0.1f), normal, Colors.Debug.MAGENTA);
+        SATResult result = sat(normals, corners_a, corners_b);
+
+        if (result.colliding()) {
+            ecs.getSystem(DebugRenderSystem.class).drawVector(result.normal().mul(result.depth(), new Vector3f()), t_a.getPosition(), Colors.Debug.MAGENTA);
+        } else {
+            debugDrawFaceNormals(face_normals_a, t_a, ecs);
+            debugDrawFaceNormals(face_normals_b, t_b, ecs);
+            debugDrawFaceNormals(face_normals_a, t_a, ecs);
+
+            debugDrawEdgeNormals(edge_normals, t_a, ecs);
         }
 
         return Optional.empty();
+    }
+
+    private static SATResult sat(List<Vector3f> axes, List<Vector3f> shape_a_corners, List<Vector3f> shape_b_corners) {
+        Vector3f overlap_axis = null;
+        float min_overlap = Float.MAX_VALUE;
+
+        for (Vector3f axis : axes) {
+            Vector2f a_projected = projectShapeOntoAxis(axis, shape_a_corners);
+            Vector2f b_projected = projectShapeOntoAxis(axis, shape_b_corners);
+
+            if (overlaps(a_projected, b_projected)) {
+                float overlap = getOverlap(a_projected, b_projected);
+                if (Math.abs(overlap) < Math.abs(min_overlap)) {
+                    min_overlap = overlap;
+                    overlap_axis = axis;
+                }
+            } else {
+                overlap_axis = null;
+                min_overlap = Float.MAX_VALUE;
+                break;
+            }
+        }
+
+        return new SATResult(overlap_axis != null, overlap_axis, min_overlap);
+    }
+
+    private static boolean overlaps(Vector2f a, Vector2f b) {
+        return !(a.x > b.y || b.x > a.y);
+    }
+
+    private static float getOverlap(Vector2f a, Vector2f b) {
+        float o1 = a.y - b.x;
+        float o2 = a.x - b.y;
+        return Math.abs(o1) < Math.abs(o2) ? o1 : o2;
+    }
+
+    // Projects shape onto axis, returns min and max value along said axis
+    private static Vector2f projectShapeOntoAxis(Vector3f axis, List<Vector3f> shape_corners) {
+        float min = Float.MAX_VALUE;
+        float max = -Float.MAX_VALUE;
+
+        for (Vector3f corner : shape_corners) {
+            float proj = corner.dot(axis);
+            min = Math.min(min, proj);
+            max = Math.max(max, proj);
+        }
+        return new Vector2f(min, max);
     }
 
     private static void debugDrawEdgeNormals(List<Vector3f> normals, Transform t, Ecs ecs) {
@@ -158,7 +198,7 @@ public class CollisionDetection {
 
     private static List<Vector3f> calculateEdgeNormals(List<Vector3f> edges_a, List<Vector3f> edges_b) {
         List<Vector3f> edgeNormals = new ArrayList<>();
-        for(var edge_a : edges_a) {
+        for (var edge_a : edges_a) {
             for (var edge_b : edges_b) {
                 Vector3f edgeNormal = edge_a.cross(edge_b, new Vector3f());
                 edgeNormals.add(edgeNormal.normalize());
