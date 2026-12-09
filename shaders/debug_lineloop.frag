@@ -18,7 +18,7 @@ void main()
     float distance_world = distance(position.xyz, eyePos);
     float distance_debug = distance(v_world_position.xyz, eyePos);
 
-    if (distance_world > distance_debug) {
+    if (distance_world > distance_debug - 0.02f) {
         FragColor = vec4(color, 1);
     }
     else {

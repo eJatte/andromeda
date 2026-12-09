@@ -97,7 +97,8 @@ public class CameraSystem extends EcsSystem {
             EcsModel ecsModel = ecs.addComponent(EcsModel.class, entityId);
             ecsModel.getMeshes().add(mesh);
 
-            ecs.addComponent(SphereCollider.class, entityId);
+            SphereCollider sphereCollider = ecs.addComponent(SphereCollider.class, entityId);
+            sphereCollider.radius = 0.5f;
             RigidBody rigidBody = ecs.addComponent(RigidBody.class, entityId);
             rigidBody.velocity.add(forward.mul(50, new Vector3f()));
         }
