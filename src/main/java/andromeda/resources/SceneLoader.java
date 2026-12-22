@@ -114,7 +114,7 @@ public class SceneLoader {
         }
 
         if (entityRepresentation.cubeCollider != null) {
-            CubeCollider collider = ecs.addComponent(CubeCollider.class, entityId);
+            BoxCollider collider = ecs.addComponent(BoxCollider.class, entityId);
             collider.size = new Vector3f(entityRepresentation.cubeCollider.size);
         }
 

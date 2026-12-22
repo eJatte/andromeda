@@ -1,10 +1,9 @@
-package andromeda.physics;
+package andromeda.physics.collision;
 
 import andromeda.ecs.Ecs;
-import andromeda.ecs.component.CubeCollider;
+import andromeda.ecs.component.BoxCollider;
 import andromeda.ecs.component.SphereCollider;
 import andromeda.ecs.component.Transform;
-import andromeda.ecs.event.CollisionEvent;
 import andromeda.ecs.system.DebugRenderSystem;
 import andromeda.util.Colors;
 import org.joml.Vector2f;
@@ -63,11 +62,11 @@ public class CollisionDetection {
 
         for (int i = 0; i < e.length; i++) {
             int e1 = e[i];
-            CubeCollider c1 = ecs.getComponent(CubeCollider.class, e1);
+            BoxCollider c1 = ecs.getComponent(BoxCollider.class, e1);
             Transform t1 = ecs.getComponent(Transform.class, e1);
             for (int j = i + 1; j < e.length; j++) {
                 int e2 = e[j];
-                CubeCollider c2 = ecs.getComponent(CubeCollider.class, e2);
+                BoxCollider c2 = ecs.getComponent(BoxCollider.class, e2);
                 Transform t2 = ecs.getComponent(Transform.class, e2);
                 var collison = resolveCollisionCubeCube(c1, t1, c2, t2, e1, e2, ecs);
                 collison.ifPresent(collisions::add);
@@ -97,7 +96,7 @@ public class CollisionDetection {
         }
     }
 
-    private static Optional<Collision> resolveCollisionCubeCube(CubeCollider c_a, Transform t_a, CubeCollider c_b, Transform t_b, int e_a, int e_b, Ecs ecs) {
+    private static Optional<Collision> resolveCollisionCubeCube(BoxCollider c_a, Transform t_a, BoxCollider c_b, Transform t_b, int e_a, int e_b, Ecs ecs) {
         // TODO Add  in depth test (overlap) for edge-edge collisions due to floating point errors.
 
         var face_normals_a = getFaceNormals(t_a);
@@ -208,7 +207,7 @@ public class CollisionDetection {
         return edgeNormals;
     }
 
-    private static List<Vector3f> calculateCubeColliderCorners(CubeCollider c, Transform t) {
+    private static List<Vector3f> calculateCubeColliderCorners(BoxCollider c, Transform t) {
         float x = 0.5f * c.size.x;
         float y = 0.5f * c.size.y;
         float z = 0.5f * c.size.z;

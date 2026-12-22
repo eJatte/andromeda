@@ -522,21 +522,21 @@ public class EditorSystem extends EcsSystem {
         }
     }
 
-    static class CubeColliderComponentHandler extends ComponentHandler<CubeCollider> {
+    static class CubeColliderComponentHandler extends ComponentHandler<BoxCollider> {
 
         @Override
-        public void whileActive(CubeCollider cubeCollider, int entityId) {
-            cubeCollider.size = new Vector3f(pickVector3f("size", cubeCollider.size));
+        public void whileActive(BoxCollider boxCollider, int entityId) {
+            boxCollider.size = new Vector3f(pickVector3f("size", boxCollider.size));
         }
 
         @Override
-        public void onShow(CubeCollider cubeCollider, int entityId) {
-            cubeCollider.debug = true;
+        public void onShow(BoxCollider boxCollider, int entityId) {
+            boxCollider.debug = true;
         }
 
         @Override
-        public void onHidden(CubeCollider cubeCollider, int entityId) {
-            cubeCollider.debug = false;
+        public void onHidden(BoxCollider boxCollider, int entityId) {
+            boxCollider.debug = false;
         }
 
         @Override
@@ -545,8 +545,8 @@ public class EditorSystem extends EcsSystem {
         }
 
         @Override
-        public Class<CubeCollider> getType() {
-            return CubeCollider.class;
+        public Class<BoxCollider> getType() {
+            return BoxCollider.class;
         }
     }
 

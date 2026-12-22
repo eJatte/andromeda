@@ -1,4 +1,4 @@
-package andromeda.physics;
+package andromeda.physics.collision;
 
 import org.joml.Vector3f;
 

@@ -2,11 +2,10 @@ package andromeda.ecs.system;
 
 import andromeda.config.DebugSettings;
 import andromeda.ecs.Ecs;
-import andromeda.ecs.component.CubeCollider;
+import andromeda.ecs.component.BoxCollider;
 import andromeda.ecs.component.RigidBody;
 import andromeda.ecs.component.SphereCollider;
 import andromeda.framebuffer.GBuffer;
-import andromeda.geometry.Geometry;
 import andromeda.geometry.Primitives;
 import andromeda.projection.Camera;
 import andromeda.shader.Program;
@@ -16,7 +15,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.LinkedList;
-import java.util.List;
 import java.util.Queue;
 import java.util.Set;
 
@@ -81,7 +79,7 @@ public class DebugRenderSystem extends EcsSystem {
 
     @Override
     public Set<Signature> getSignatures() {
-        return Set.of(Signature.of(TRANSFORM, SPHERE_COLLIDER), Signature.of(TRANSFORM, CUBE_COLLIDER), Signature.of(TRANSFORM, RIGID_BODY));
+        return Set.of(Signature.of(TRANSFORM, SPHERE_COLLIDER), Signature.of(TRANSFORM, BOX_COLLIDER), Signature.of(TRANSFORM, RIGID_BODY));
     }
 
     @Override
@@ -98,7 +96,7 @@ public class DebugRenderSystem extends EcsSystem {
             debugDrawSphereCollider(entityId, camera, gBuffer);
         }
 
-        var cubeColliderEntities = this.getEntities(TRANSFORM, CUBE_COLLIDER);
+        var cubeColliderEntities = this.getEntities(TRANSFORM, BOX_COLLIDER);
         for (int entityId : cubeColliderEntities) {
             debugDrawCubeCollider(entityId, camera, gBuffer);
         }
@@ -133,9 +131,9 @@ public class DebugRenderSystem extends EcsSystem {
     }
 
     private void debugDrawCubeCollider(int entityId, Camera camera, GBuffer gBuffer) {
-        CubeCollider cubeCollider = ecs.getComponent(CubeCollider.class, entityId);
-        if (cubeCollider.debug || DebugSettings.Colliders.enabled) {
-            debugDrawCube(camera, transformSystem.getGlobalTransform(entityId), cubeCollider.size, gBuffer, Colors.Debug.GREEN);
+        BoxCollider boxCollider = ecs.getComponent(BoxCollider.class, entityId);
+        if (boxCollider.debug || DebugSettings.Colliders.enabled) {
+            debugDrawCube(camera, transformSystem.getGlobalTransform(entityId), boxCollider.size, gBuffer, Colors.Debug.GREEN);
         }
     }
 

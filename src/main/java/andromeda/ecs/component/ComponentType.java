@@ -11,7 +11,7 @@ public enum ComponentType {
     PERSPECTIVE(9),
     SPOT_LIGHT(10),
     SPHERE_COLLIDER(11),
-    CUBE_COLLIDER(12);
+    BOX_COLLIDER(12);
 
     public final int id;
 
